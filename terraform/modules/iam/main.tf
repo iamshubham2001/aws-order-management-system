@@ -1,6 +1,7 @@
 variable "name" { type = string }
 variable "bucket_arn" { type = string }
 variable "database_url_parameter_arn" { type = string }
+variable "aws_region" { type = string }
 
 data "aws_iam_policy_document" "ecs_tasks_assume_role" {
   statement {
@@ -29,11 +30,23 @@ resource "aws_iam_role_policy" "ecs_read_database_url" {
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Effect   = "Allow"
-      Action   = ["ssm:GetParameter", "ssm:GetParameters"]
-      Resource = var.database_url_parameter_arn
-    }]
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["ssm:GetParameter", "ssm:GetParameters"]
+        Resource = var.database_url_parameter_arn
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["kms:Decrypt"]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "kms:ViaService" = "ssm.${var.aws_region}.amazonaws.com"
+          }
+        }
+      }
+    ]
   })
 }
 

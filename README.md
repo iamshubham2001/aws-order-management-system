@@ -1,16 +1,16 @@
 # AWS Three-Tier Order Management System
 
-A three-tier order management application designed for AWS deployment with containerization, Infrastructure as Code, CI/CD automation, security scanning, and cloud monitoring.
+A containerized order management API designed around a three-tier AWS architecture. The repository includes a Flask application, local Docker Compose environment, modular Terraform infrastructure, and GitHub Actions automation.
 
 ## Architecture
 
-The target architecture separates the application into three tiers:
+The target AWS architecture separates the system into three tiers:
 
-1. **Presentation tier:** Application Load Balancer receives HTTP/HTTPS traffic and routes requests to the application service.
-2. **Application tier:** A Python Flask application is packaged with Docker and deployed as an Amazon ECS service using AWS Fargate.
-3. **Database tier:** Amazon RDS for MySQL stores order data in private database subnets.
+1. **Presentation tier:** An internet-facing Application Load Balancer receives HTTP traffic and routes requests to the application.
+2. **Application tier:** A Python Flask API runs in Docker containers on Amazon ECS using AWS Fargate.
+3. **Database tier:** Amazon RDS for MySQL runs in private database subnets and stores order records.
 
-Supporting AWS services provide container image storage, object storage, serverless processing, networking, identity management, and monitoring.
+Supporting services include Amazon ECR for container images, Amazon S3 for order documents, AWS Lambda for S3-triggered processing, IAM for access control, and CloudWatch for monitoring.
 
 ### Architecture Diagram
 
@@ -18,88 +18,147 @@ Supporting AWS services provide container image storage, object storage, serverl
 
 ## Technology Stack
 
-### AWS Services
+### AWS
 
 | Service | Responsibility |
 |---|---|
-| Amazon VPC | Isolated networking for the application |
-| Public and private subnets | Separate internet-facing and private resources |
+| Amazon VPC | Isolated networking |
+| Public and private subnets | Separate presentation, application, and database tiers |
 | Internet Gateway | Internet connectivity for public subnets |
-| NAT Gateway | Outbound internet access from private subnets |
+| NAT Gateway | Outbound access for private application subnets |
 | Application Load Balancer | Routes incoming application traffic |
 | Amazon ECS | Manages the container service |
 | AWS Fargate | Runs containers without managing EC2 hosts |
-| Amazon ECR | Stores Docker container images |
-| Amazon RDS for MySQL | Relational database for orders |
-| Amazon S3 | Stores order-related documents and objects |
-| AWS Lambda | Runs event-driven order-processing tasks |
-| AWS IAM | Controls service and deployment permissions |
+| Amazon ECR | Stores Docker images |
+| Amazon RDS for MySQL | Stores structured order data |
+| Amazon S3 | Stores order documents |
+| AWS Lambda | Processes JSON order files uploaded to S3 |
+| AWS IAM | Manages service permissions |
+| AWS Systems Manager Parameter Store | Stores the database connection string as SecureString |
 | Amazon CloudWatch | Collects logs, metrics, and alarms |
 
 ### DevOps and Application Tools
 
 | Tool | Responsibility |
 |---|---|
-| Python Flask | Order management API |
+| Python Flask | Order management REST API |
 | Docker | Application containerization |
+| Docker Compose | Local multi-container development |
+| Nginx | Local reverse proxy in front of Flask |
 | Terraform | Infrastructure as Code |
 | Git and GitHub | Version control and source hosting |
-| GitHub Actions | CI/CD automation |
+| GitHub Actions | CI checks and manually gated deployment workflow |
 | Trivy | Container vulnerability scanning |
-| SonarCloud | Static code analysis and quality checks |
-| Nginx | Reverse proxy in front of the Flask API |
+| SonarCloud | Optional static code analysis |
 | Linux | Development and operational environment |
 
-## Application Capabilities
+## Application
 
-The Flask API provides endpoints to create, list, retrieve, and update orders. MySQL stores structured order records. Nginx acts as a reverse proxy in the local Docker Compose environment. S3 and Lambda are reserved for document storage and event-driven order-processing integration in the AWS deployment.
+The Flask API provides the following endpoints:
 
-## Network Design
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/` | Application information |
+| GET | `/health` | Application and database health |
+| POST | `/api/orders` | Create an order |
+| GET | `/api/orders` | List orders |
+| GET | `/api/orders/{id}` | Retrieve an order |
+| PATCH | `/api/orders/{id}/status` | Update order status |
 
-The VPC is designed across two Availability Zones for resilience:
+The application uses SQLAlchemy and MySQL. Automated tests cover health checks, order creation/retrieval, request validation, and status updates.
 
-- Public subnets contain the Application Load Balancer.
-- Private application subnets contain ECS Fargate tasks.
-- Private database subnets contain the RDS MySQL database.
-- Security groups restrict communication between the load balancer, application, and database tiers.
-- NAT Gateway provides outbound connectivity from private application subnets when needed.
+## Local Development with Docker Compose
+
+The local environment runs three containers:
+
+- **Nginx:** Receives local HTTP requests on port 8080 and proxies them to Flask.
+- **Flask API:** Runs the order management REST API.
+- **MySQL:** Stores order records in a persistent Docker volume.
+
+Start the environment:
+
+```bash
+cp .env.example .env
+docker compose up --build -d
+```
+
+Check the containers:
+
+```bash
+docker compose ps
+```
+
+Check the API through Nginx:
+
+```bash
+curl http://localhost:8080/health
+```
+
+Create a sample order:
+
+```bash
+curl -X POST http://localhost:8080/api/orders \
+  -H "Content-Type: application/json" \
+  -d '{"customer_name":"Shubham","product_name":"Laptop","quantity":2}'
+```
+
+Stop the local containers:
+
+```bash
+docker compose down
+```
+
+The named MySQL volume is retained by `docker compose down`. Use `docker compose down -v` only when you intentionally want to delete local database data.
 
 ## Infrastructure as Code
 
-Terraform is organized into reusable modules for:
+The `terraform/` directory contains reusable modules for:
 
-- VPC, subnets, route tables, Internet Gateway, and NAT Gateway
-- Security groups
-- Application Load Balancer and target groups
-- ECR repositories
-- ECS cluster, task definition, and service
-- RDS MySQL and subnet groups
-- S3 buckets
-- IAM roles and policies
-- CloudWatch log groups and alarms
+- VPC, public/private subnets, route tables, Internet Gateway, and optional NAT Gateway
+- Security groups separating ALB, ECS application, and database traffic
+- Application Load Balancer and target group
+- Amazon ECR repository and image lifecycle policy
+- ECS cluster, Fargate task definition, and service
+- RDS MySQL database in private subnets
+- Private S3 bucket with encryption, versioning, and public access blocked
+- IAM execution, task, and Lambda roles
+- SSM SecureString parameter for the database connection URL
+- S3-triggered Lambda order processor
+- CloudWatch log group and metric alarms
 
-## CI/CD Workflow
+### Validate Terraform without provisioning AWS resources
 
-The planned GitHub Actions workflow is:
+Run:
 
-1. Trigger on a push or pull request.
-2. Install dependencies and run application tests.
-3. Run SonarCloud analysis.
-4. Build the Docker image.
-5. Scan the image with Trivy.
-6. Authenticate to AWS using GitHub OIDC and an IAM role.
-7. Push the image to Amazon ECR.
-8. Register an updated ECS task definition and deploy the service.
-9. Verify deployment using ECS service health and load balancer target health.
+```bash
+cd terraform
+terraform fmt -recursive
+terraform init -backend=false
+terraform validate
+```
 
-## Monitoring and Security
+These commands format and validate the configuration; they do not create AWS resources. Do not run `terraform apply` unless you intentionally want to provision the infrastructure and accept the associated costs.
 
-- CloudWatch logs for application/container output.
-- CloudWatch metrics and alarms for infrastructure monitoring.
-- IAM task roles with least-privilege access to AWS resources.
-- GitHub Actions OIDC for short-lived AWS deployment credentials.
-- Security groups to restrict tier-to-tier traffic.
-- Trivy image scanning and SonarCloud code analysis in CI.
+## CI/CD and Security
+
+The GitHub Actions CI workflow is designed to:
+
+1. Install Python dependencies and run pytest.
+2. Build the Docker image.
+3. Scan the image with Trivy for high and critical vulnerabilities.
+4. Initialize and validate the Terraform configuration.
+
+An optional SonarCloud workflow can run when the required repository variables and secret are configured.
+
+A separate deployment workflow uses GitHub OIDC to authenticate to AWS and publish an image to ECR before updating ECS. It is manually triggered and requires an explicit confirmation input. It is not run automatically by a code push.
+
+## Monitoring
+
+The Terraform configuration defines CloudWatch log groups and alarms for:
+
+- ECS service CPU utilization
+- RDS CPU utilization
+- Application Load Balancer 5xx errors
 
 ## Repository Structure
 
@@ -107,46 +166,51 @@ The planned GitHub Actions workflow is:
 aws-order-management-system/
 ├── application/
 │   ├── app.py
-│   ├── database.py
 │   ├── requirements.txt
 │   ├── Dockerfile
-│   ├── routes/
-│   ├── models/
 │   └── tests/
+│       └── test_api.py
+├── nginx/
+│   └── default.conf
 ├── terraform/
 │   ├── modules/
-│   │   ├── vpc/
 │   │   ├── alb/
 │   │   ├── ecr/
 │   │   ├── ecs/
+│   │   ├── iam/
+│   │   ├── lambda/
+│   │   ├── monitoring/
+│   │   ├── network/
 │   │   ├── rds/
-│   │   ├── s3/
-│   │   └── iam/
+│   │   ├── security/
+│   │   └── storage/
 │   ├── main.tf
-│   ├── variables.tf
 │   ├── outputs.tf
-│   └── providers.tf
+│   ├── providers.tf
+│   ├── variables.tf
+│   └── versions.tf
 ├── .github/
 │   └── workflows/
 │       ├── ci.yml
-│       └── deploy.yml
+│       ├── deploy.yml
+│       └── sonarcloud.yml
+├── docs/
+│   └── GITHUB_OIDC_SETUP.md
 ├── aws-three-tier-architecture.png
 ├── docker-compose.yml
+├── .env.example
 ├── .gitignore
 └── README.md
 ```
 
-## Project Roadmap
+## Implementation Notes
 
-- [x] Implement Flask order management API and automated tests.
-- [x] Add Dockerfile and verify the application with MySQL using Docker Compose locally.\n- [ ] Add Nginx reverse proxy and validate HTTP routing.
-- [ ] Provision AWS infrastructure using Terraform.
-- [ ] Deploy the application to ECS Fargate behind an Application Load Balancer.
-- [ ] Integrate RDS MySQL, S3, and Lambda.
-- [ ] Configure GitHub Actions CI/CD with OIDC authentication.
-- [ ] Add SonarCloud and Trivy pipeline checks.
-- [ ] Configure CloudWatch logs, metrics, and alarms.
-- [ ] Perform end-to-end tests and document deployment results.
+- The Flask API tests have passed locally.
+- The Flask API and MySQL have been run together using Docker Compose.
+- The Nginx reverse-proxy container has been added to the local Compose environment.
+- Modular Terraform configuration is included for the AWS architecture.
+- AWS infrastructure is not provisioned by default. Terraform validation and CI checks can be run without deploying billable AWS services.
+- The ECS desired task count defaults to zero. NAT Gateway, ALB, RDS, S3 usage, ECR storage, CloudWatch usage, and running Fargate tasks can still incur charges once AWS resources are provisioned or used.
 
 ## Author
 
