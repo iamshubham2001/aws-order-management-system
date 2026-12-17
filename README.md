@@ -47,12 +47,12 @@ Supporting AWS services provide container image storage, object storage, serverl
 | GitHub Actions | CI/CD automation |
 | Trivy | Container vulnerability scanning |
 | SonarCloud | Static code analysis and quality checks |
-| Nginx | Web server/reverse proxy where required |
+| Nginx | Reverse proxy in front of the Flask API |
 | Linux | Development and operational environment |
 
 ## Application Capabilities
 
-The application is intended to provide REST API operations for creating, retrieving, updating, and managing orders. MySQL is used for structured order records, while S3 stores order-related files. Lambda can process asynchronous or event-driven order tasks.
+The Flask API provides endpoints to create, list, retrieve, and update orders. MySQL stores structured order records. Nginx acts as a reverse proxy in the local Docker Compose environment. S3 and Lambda are reserved for document storage and event-driven order-processing integration in the AWS deployment.
 
 ## Network Design
 
@@ -80,7 +80,7 @@ Terraform is organized into reusable modules for:
 
 ## CI/CD Workflow
 
-The intended GitHub Actions workflow is:
+The planned GitHub Actions workflow is:
 
 1. Trigger on a push or pull request.
 2. Install dependencies and run application tests.
@@ -138,8 +138,8 @@ aws-order-management-system/
 
 ## Project Roadmap
 
-- [ ] Implement Flask order management API and automated tests.
-- [ ] Add Dockerfile and verify the application container locally.
+- [x] Implement Flask order management API and automated tests.
+- [x] Add Dockerfile and verify the application with MySQL using Docker Compose locally.\n- [ ] Add Nginx reverse proxy and validate HTTP routing.
 - [ ] Provision AWS infrastructure using Terraform.
 - [ ] Deploy the application to ECS Fargate behind an Application Load Balancer.
 - [ ] Integrate RDS MySQL, S3, and Lambda.
