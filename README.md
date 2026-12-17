@@ -1,5 +1,7 @@
 # AWS Three-Tier Order Management System
 
+![CI](https://github.com/iamshubham2001/aws-order-management-system/actions/workflows/ci.yml/badge.svg)
+
 A containerized order management API designed around a three-tier AWS architecture. The repository includes a Flask application, local Docker Compose environment, modular Terraform infrastructure, and GitHub Actions automation.
 
 ## Architecture
@@ -205,12 +207,13 @@ aws-order-management-system/
 
 ## Implementation Notes
 
-- The Flask API tests have passed locally.
-- The Flask API and MySQL have been run together using Docker Compose.
-- The Nginx reverse-proxy container has been added to the local Compose environment.
-- Modular Terraform configuration is included for the AWS architecture.
-- AWS infrastructure is not provisioned by default. Terraform validation and CI checks can be run without deploying billable AWS services.
-- The ECS desired task count defaults to zero. NAT Gateway, ALB, RDS, S3 usage, ECR storage, CloudWatch usage, and running Fargate tasks can still incur charges once AWS resources are provisioned or used.
+- The Flask API test suite passed locally (4 tests).
+- The Flask API and MySQL were run together using Docker Compose; the database health check and order create/list API calls succeeded.
+- Nginx reverse-proxy configuration is included in Docker Compose and the Nginx container was started locally.
+- Modular Terraform configuration is included for the three-tier AWS architecture.
+- GitHub Actions CI passed the Python tests, Docker image build, Trivy image scan, and Terraform format/init/validate checks.
+- The AWS infrastructure has **not** been provisioned. Normal CI runs do not authenticate to AWS or create AWS resources.
+- The ECS desired task count defaults to zero and NAT Gateway creation is disabled by default. ALB, RDS, NAT Gateway, S3 usage, ECR storage, CloudWatch usage, and running Fargate tasks can still incur charges if resources are provisioned or used. Do not run `terraform apply` unless you intentionally accept those costs.
 
 ## Author
 

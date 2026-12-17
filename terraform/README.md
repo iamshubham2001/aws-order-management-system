@@ -28,11 +28,11 @@ terraform init
 terraform validate
 ```
 
-These commands format and validate configuration only. They do not provision AWS resources.
+These commands format and validate configuration only. They do not provision AWS resources or require an AWS deployment.
 
 ## Cost warning
 
-Do not run `terraform apply` unless you intend to provision resources and accept their charges. NAT Gateway, Application Load Balancer, RDS, S3 storage and requests, CloudWatch usage, and running Fargate tasks may incur charges. The ECS desired task count defaults to zero, but other infrastructure resources still incur charges when provisioned.
+Do not run `terraform apply` unless you intend to provision resources and accept their charges. NAT Gateway, Application Load Balancer, RDS, S3 storage and requests, CloudWatch usage, and running Fargate tasks may incur charges. The NAT Gateway is disabled by default and the ECS desired task count defaults to zero. However, the ALB and RDS database are still provisioned by a full apply and can incur charges. Enabling NAT Gateway or running Fargate tasks adds further charges. Keep this repository in code/validation-only mode unless you explicitly intend to deploy.
 
 ## Variables
 
@@ -41,8 +41,8 @@ Copy `terraform.tfvars.example` to `terraform.tfvars` and supply a strong databa
 ## Intended deployment sequence
 
 1. Review AWS pricing for the selected region.
-2. Provision infrastructure intentionally using Terraform.
-3. Build and push the image to ECR.
+2. Review the full Terraform plan and AWS pricing. Provision infrastructure only when intentionally accepting the charges.
+3. Enable NAT Gateway or configure suitable VPC endpoints for private ECS tasks, then build and push the image to ECR.
 4. Set `app_desired_count` to the desired number of tasks.
 5. Apply the ECS service update and verify ALB target health.
 6. Upload JSON order documents to the S3 `incoming/` prefix to invoke Lambda.

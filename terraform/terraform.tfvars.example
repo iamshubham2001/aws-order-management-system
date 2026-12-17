@@ -6,7 +6,7 @@ environment  = "dev"
 db_password = "REPLACE_WITH_A_STRONG_PASSWORD"
 
 # NAT Gateway and RDS are billable when provisioned.
-enable_nat_gateway = true
+enable_nat_gateway = false
 
 # Keep zero until an image is pushed and a Fargate deployment is intended.
 app_desired_count = 0

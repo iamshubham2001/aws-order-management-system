@@ -50,7 +50,7 @@ variable "private_db_subnet_cidrs" {
 variable "enable_nat_gateway" {
   description = "NAT Gateway is billable while provisioned."
   type        = bool
-  default     = true
+  default     = false
 }
 
 variable "container_port" {
