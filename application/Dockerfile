@@ -1,17 +1,17 @@
 FROM python:3.12-slim
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 
-RUN apt-get update && apt-get upgrade -y --no-install-recommends \\\n    && rm -rf /var/lib/apt/lists/*\n\nWORKDIR /app
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-RUN useradd --system --create-home appuser \
-    && chown -R appuser:appuser /app
+RUN useradd --system --create-home appuser && chown -R appuser:appuser /app
 
 USER appuser
 
