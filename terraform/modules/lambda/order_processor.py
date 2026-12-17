@@ -1,6 +1,7 @@
 import json
 import os
 import urllib.error
+import urllib.parse
 import urllib.request
 
 import boto3
@@ -14,7 +15,7 @@ def lambda_handler(event, context):
 
     for record in event.get("Records", []):
         bucket = record["s3"]["bucket"]["name"]
-        key = record["s3"]["object"]["key"]
+        key = urllib.parse.unquote_plus(record["s3"]["object"]["key"])
 
         response = s3.get_object(Bucket=bucket, Key=key)
         payload = json.loads(response["Body"].read().decode("utf-8"))

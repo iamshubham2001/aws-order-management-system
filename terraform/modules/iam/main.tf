@@ -7,19 +7,19 @@ data "aws_iam_policy_document" "ecs_tasks_assume_role" {
     actions = ["sts:AssumeRole"]
 
     principals {
-      type = "Service"
+      type        = "Service"
       identifiers = ["ecs-tasks.amazonaws.com"]
     }
   }
 }
 
 resource "aws_iam_role" "ecs_execution" {
-  name = "${var.name}-ecs-execution"
+  name               = "${var.name}-ecs-execution"
   assume_role_policy = data.aws_iam_policy_document.ecs_tasks_assume_role.json
 }
 
 resource "aws_iam_role_policy_attachment" "ecs_execution_managed" {
-  role = aws_iam_role.ecs_execution.name
+  role       = aws_iam_role.ecs_execution.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
 
@@ -30,15 +30,15 @@ resource "aws_iam_role_policy" "ecs_read_database_url" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Effect = "Allow"
-      Action = ["ssm:GetParameter", "ssm:GetParameters"]
+      Effect   = "Allow"
+      Action   = ["ssm:GetParameter", "ssm:GetParameters"]
       Resource = var.database_url_parameter_arn
     }]
   })
 }
 
 resource "aws_iam_role" "ecs_task" {
-  name = "${var.name}-ecs-task"
+  name               = "${var.name}-ecs-task"
   assume_role_policy = data.aws_iam_policy_document.ecs_tasks_assume_role.json
 }
 
@@ -50,13 +50,13 @@ resource "aws_iam_role_policy" "ecs_s3_access" {
     Version = "2012-10-17"
     Statement = [
       {
-        Effect = "Allow"
-        Action = ["s3:ListBucket"]
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket"]
         Resource = var.bucket_arn
       },
       {
-        Effect = "Allow"
-        Action = ["s3:GetObject", "s3:PutObject"]
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:PutObject"]
         Resource = "${var.bucket_arn}/*"
       }
     ]
@@ -68,19 +68,19 @@ data "aws_iam_policy_document" "lambda_assume_role" {
     actions = ["sts:AssumeRole"]
 
     principals {
-      type = "Service"
+      type        = "Service"
       identifiers = ["lambda.amazonaws.com"]
     }
   }
 }
 
 resource "aws_iam_role" "lambda" {
-  name = "${var.name}-order-processor-lambda"
+  name               = "${var.name}-order-processor-lambda"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
 }
 
 resource "aws_iam_role_policy_attachment" "lambda_logs" {
-  role = aws_iam_role.lambda.name
+  role       = aws_iam_role.lambda.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 }
 
@@ -91,8 +91,8 @@ resource "aws_iam_role_policy" "lambda_s3_read" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Effect = "Allow"
-      Action = ["s3:GetObject"]
+      Effect   = "Allow"
+      Action   = ["s3:GetObject"]
       Resource = "${var.bucket_arn}/incoming/*"
     }]
   })

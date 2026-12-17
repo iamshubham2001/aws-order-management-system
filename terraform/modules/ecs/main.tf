@@ -20,7 +20,7 @@ resource "aws_ecs_cluster" "this" {
   name = "${var.name}-cluster"
 
   setting {
-    name = "containerInsights"
+    name  = "containerInsights"
     value = "enabled"
   }
 
@@ -28,30 +28,30 @@ resource "aws_ecs_cluster" "this" {
 }
 
 resource "aws_cloudwatch_log_group" "app" {
-  name = "/ecs/${var.name}-api"
+  name              = "/ecs/${var.name}-api"
   retention_in_days = 14
-  tags = { Name = "${var.name}-api-logs" }
+  tags              = { Name = "${var.name}-api-logs" }
 }
 
 resource "aws_ecs_task_definition" "app" {
-  family = "${var.name}-api"
+  family                   = "${var.name}-api"
   requires_compatibilities = ["FARGATE"]
-  network_mode = "awsvpc"
-  cpu = tostring(var.task_cpu)
-  memory = tostring(var.task_memory)
-  execution_role_arn = var.execution_role_arn
-  task_role_arn = var.task_role_arn
+  network_mode             = "awsvpc"
+  cpu                      = tostring(var.task_cpu)
+  memory                   = tostring(var.task_memory)
+  execution_role_arn       = var.execution_role_arn
+  task_role_arn            = var.task_role_arn
 
   container_definitions = jsonencode([
     {
-      name = "order-api"
-      image = var.image
+      name      = "order-api"
+      image     = var.image
       essential = true
 
       portMappings = [{
         containerPort = var.container_port
-        hostPort = var.container_port
-        protocol = "tcp"
+        hostPort      = var.container_port
+        protocol      = "tcp"
       }]
 
       environment = [
@@ -61,23 +61,23 @@ resource "aws_ecs_task_definition" "app" {
       ]
 
       secrets = [{
-        name = "DATABASE_URL"
+        name      = "DATABASE_URL"
         valueFrom = var.database_url_parameter_arn
       }]
 
       healthCheck = {
-        command = ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:${var.container_port}/health', timeout=3)\""]
-        interval = 30
-        timeout = 5
-        retries = 3
+        command     = ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:${var.container_port}/health', timeout=3)\""]
+        interval    = 30
+        timeout     = 5
+        retries     = 3
         startPeriod = 30
       }
 
       logConfiguration = {
         logDriver = "awslogs"
         options = {
-          "awslogs-group" = aws_cloudwatch_log_group.app.name
-          "awslogs-region" = data.aws_region.current.name
+          "awslogs-group"         = aws_cloudwatch_log_group.app.name
+          "awslogs-region"        = data.aws_region.current.name
           "awslogs-stream-prefix" = "ecs"
         }
       }
@@ -88,27 +88,27 @@ resource "aws_ecs_task_definition" "app" {
 }
 
 resource "aws_ecs_service" "app" {
-  name = "${var.name}-api-service"
-  cluster = aws_ecs_cluster.this.id
+  name            = "${var.name}-api-service"
+  cluster         = aws_ecs_cluster.this.id
   task_definition = aws_ecs_task_definition.app.arn
-  desired_count = var.desired_count
-  launch_type = "FARGATE"
+  desired_count   = var.desired_count
+  launch_type     = "FARGATE"
 
   deployment_circuit_breaker {
-    enable = true
+    enable   = true
     rollback = true
   }
 
   network_configuration {
-    subnets = var.private_subnet_ids
-    security_groups = [var.security_group_id]
+    subnets          = var.private_subnet_ids
+    security_groups  = [var.security_group_id]
     assign_public_ip = false
   }
 
   load_balancer {
     target_group_arn = var.target_group_arn
-    container_name = "order-api"
-    container_port = var.container_port
+    container_name   = "order-api"
+    container_port   = var.container_port
   }
 
   health_check_grace_period_seconds = 60
