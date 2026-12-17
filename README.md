@@ -1,92 +1,154 @@
-# AWS Order Management System
+# AWS Three-Tier Order Management System
 
-An AWS-based Order Management System designed to demonstrate cloud infrastructure deployment, serverless processing, database integration, secure access management, and infrastructure monitoring using core AWS services.
-
-## Project Overview
-
-This project demonstrates how to design and deploy an order management solution using Amazon EC2, Amazon S3, AWS Lambda, Amazon RDS, AWS IAM, Amazon VPC, and Amazon CloudWatch.
-
-The architecture separates application hosting, order-processing logic, database storage, and monitoring to provide a structured and maintainable cloud solution.
-
-## AWS Services Used
-
-| AWS Service | Purpose |
-|---|---|
-| Amazon EC2 | Hosts the application server |
-| Amazon S3 | Stores order-related files and objects |
-| AWS Lambda | Executes serverless order-processing logic |
-| Amazon RDS (MySQL) | Stores order information in a relational database |
-| AWS IAM | Manages permissions and access to AWS resources |
-| Amazon VPC | Provides network isolation and subnet configuration |
-| Amazon CloudWatch | Monitors resource metrics and configured alarms |
+A three-tier order management application designed for AWS deployment with containerization, Infrastructure as Code, CI/CD automation, security scanning, and cloud monitoring.
 
 ## Architecture
 
-The solution uses a VPC with separate public and private subnets to organize application and database-related resources.
+The target architecture separates the application into three tiers:
 
-**Architecture components:**
-- **Public subnet:** Hosts the EC2 application server.
-- **Private subnet:** Provides a network location for private resources and serverless database connectivity.
-- **EC2:** Provides the application hosting environment.
-- **Lambda:** Handles serverless order-processing operations.
-- **RDS MySQL:** Provides relational storage for order records.
-- **S3:** Stores order-related files.
-- **IAM:** Controls access through roles and permissions.
-- **CloudWatch:** Supports monitoring, logs, metrics, and alarms.
+1. **Presentation tier:** Application Load Balancer receives HTTP/HTTPS traffic and routes requests to the application service.
+2. **Application tier:** A Python Flask application is packaged with Docker and deployed as an Amazon ECS service using AWS Fargate.
+3. **Database tier:** Amazon RDS for MySQL stores order data in private database subnets.
+
+Supporting AWS services provide container image storage, object storage, serverless processing, networking, identity management, and monitoring.
 
 ### Architecture Diagram
 
-![AWS Order Management System Architecture](AWS%20Order%20Management%20Architecture.png)
+<!-- Replace this placeholder with the updated ECS/Fargate architecture diagram at docs/architecture.png. -->
+![AWS Three-Tier Order Management System Architecture](docs/architecture.png)
 
-## Project Structure
+## Technology Stack
+
+### AWS Services
+
+| Service | Responsibility |
+|---|---|
+| Amazon VPC | Isolated networking for the application |
+| Public and private subnets | Separate internet-facing and private resources |
+| Internet Gateway | Internet connectivity for public subnets |
+| NAT Gateway | Outbound internet access from private subnets |
+| Application Load Balancer | Routes incoming application traffic |
+| Amazon ECS | Manages the container service |
+| AWS Fargate | Runs containers without managing EC2 hosts |
+| Amazon ECR | Stores Docker container images |
+| Amazon RDS for MySQL | Relational database for orders |
+| Amazon S3 | Stores order-related documents and objects |
+| AWS Lambda | Runs event-driven order-processing tasks |
+| AWS IAM | Controls service and deployment permissions |
+| Amazon CloudWatch | Collects logs, metrics, and alarms |
+
+### DevOps and Application Tools
+
+| Tool | Responsibility |
+|---|---|
+| Python Flask | Order management API |
+| Docker | Application containerization |
+| Terraform | Infrastructure as Code |
+| Git and GitHub | Version control and source hosting |
+| GitHub Actions | CI/CD automation |
+| Trivy | Container vulnerability scanning |
+| SonarCloud | Static code analysis and quality checks |
+| Nginx | Web server/reverse proxy where required |
+| Linux | Development and operational environment |
+
+## Application Capabilities
+
+The application is intended to provide REST API operations for creating, retrieving, updating, and managing orders. MySQL is used for structured order records, while S3 stores order-related files. Lambda can process asynchronous or event-driven order tasks.
+
+## Network Design
+
+The VPC is designed across two Availability Zones for resilience:
+
+- Public subnets contain the Application Load Balancer.
+- Private application subnets contain ECS Fargate tasks.
+- Private database subnets contain the RDS MySQL database.
+- Security groups restrict communication between the load balancer, application, and database tiers.
+- NAT Gateway provides outbound connectivity from private application subnets when needed.
+
+## Infrastructure as Code
+
+Terraform is organized into reusable modules for:
+
+- VPC, subnets, route tables, Internet Gateway, and NAT Gateway
+- Security groups
+- Application Load Balancer and target groups
+- ECR repositories
+- ECS cluster, task definition, and service
+- RDS MySQL and subnet groups
+- S3 buckets
+- IAM roles and policies
+- CloudWatch log groups and alarms
+
+## CI/CD Workflow
+
+The intended GitHub Actions workflow is:
+
+1. Trigger on a push or pull request.
+2. Install dependencies and run application tests.
+3. Run SonarCloud analysis.
+4. Build the Docker image.
+5. Scan the image with Trivy.
+6. Authenticate to AWS using GitHub OIDC and an IAM role.
+7. Push the image to Amazon ECR.
+8. Register an updated ECS task definition and deploy the service.
+9. Verify deployment using ECS service health and load balancer target health.
+
+## Monitoring and Security
+
+- CloudWatch logs for application/container output.
+- CloudWatch metrics and alarms for infrastructure monitoring.
+- IAM task roles with least-privilege access to AWS resources.
+- GitHub Actions OIDC for short-lived AWS deployment credentials.
+- Security groups to restrict tier-to-tier traffic.
+- Trivy image scanning and SonarCloud code analysis in CI.
+
+## Repository Structure
 
 ```text
 aws-order-management-system/
-├── README.md
-└── AWS Order Management Architecture.png
+├── application/
+│   ├── app.py
+│   ├── database.py
+│   ├── requirements.txt
+│   ├── Dockerfile
+│   ├── routes/
+│   ├── models/
+│   └── tests/
+├── terraform/
+│   ├── modules/
+│   │   ├── vpc/
+│   │   ├── alb/
+│   │   ├── ecr/
+│   │   ├── ecs/
+│   │   ├── rds/
+│   │   ├── s3/
+│   │   └── iam/
+│   ├── main.tf
+│   ├── variables.tf
+│   ├── outputs.tf
+│   └── providers.tf
+├── .github/
+│   └── workflows/
+│       ├── ci.yml
+│       └── deploy.yml
+├── docs/
+│   └── architecture.png
+├── docker-compose.yml
+├── .gitignore
+└── README.md
 ```
 
-## Application Workflow
+## Project Roadmap
 
-1. The application runs on the EC2 instance.
-2. Order-related files can be stored in Amazon S3.
-3. AWS Lambda executes the order-processing logic.
-4. Amazon RDS MySQL stores structured order information.
-5. IAM roles and policies control access to AWS resources.
-6. The VPC and subnet configuration provide network separation.
-7. CloudWatch monitors supported resource metrics and configured alarms.
-
-## Infrastructure Configuration
-
-The project includes configuration of the following AWS resources:
-
-- Custom VPC with public and private subnets.
-- Internet Gateway and public route table.
-- EC2 instance with security group restrictions.
-- Amazon RDS MySQL database.
-- Lambda function with VPC configuration.
-- IAM permissions for AWS resource access.
-- CloudWatch CPU utilization alarm.
-
-## Key Skills Demonstrated
-
-- AWS infrastructure configuration through the AWS Management Console
-- VPC networking, subnets, route tables, and Internet Gateway
-- EC2 provisioning and Linux server administration
-- Security groups and IAM access management
-- Amazon S3 object storage
-- AWS Lambda fundamentals
-- Amazon RDS MySQL configuration
-- CloudWatch monitoring and alarms
-- Cloud infrastructure troubleshooting
-
-## Project Goals
-
-- Build an AWS-based order management architecture.
-- Separate application hosting and database resources.
-- Explore serverless processing and database connectivity.
-- Apply AWS networking and access-control principles.
-- Configure monitoring for cloud resources.
+- [ ] Implement Flask order management API and automated tests.
+- [ ] Add Dockerfile and verify the application container locally.
+- [ ] Provision AWS infrastructure using Terraform.
+- [ ] Deploy the application to ECS Fargate behind an Application Load Balancer.
+- [ ] Integrate RDS MySQL, S3, and Lambda.
+- [ ] Configure GitHub Actions CI/CD with OIDC authentication.
+- [ ] Add SonarCloud and Trivy pipeline checks.
+- [ ] Configure CloudWatch logs, metrics, and alarms.
+- [ ] Perform end-to-end tests and document deployment results.
 
 ## Author
 
