@@ -14,8 +14,7 @@ Supporting AWS services provide container image storage, object storage, serverl
 
 ### Architecture Diagram
 
-<!-- Replace this placeholder with the updated ECS/Fargate architecture diagram at docs/architecture.png. -->
-![AWS Three-Tier Order Management System Architecture](docs/architecture.png)
+![AWS Three-Tier Order Management System Architecture](aws-three-tier-architecture.png)
 
 ## Technology Stack
 
@@ -131,8 +130,7 @@ aws-order-management-system/
 │   └── workflows/
 │       ├── ci.yml
 │       └── deploy.yml
-├── docs/
-│   └── architecture.png
+├── aws-three-tier-architecture.png
 ├── docker-compose.yml
 ├── .gitignore
 └── README.md
